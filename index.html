@@ -1,0 +1,1745 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dictionary Manager</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <link
+        href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700&family=Inter:wght@400;500;600&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            /* Animal Crossing Design Tokens */
+            --color-bg: #F0F6E5;
+            /* Soft Green/Cream */
+            --color-panel: #FFFEF5;
+            /* Cream */
+            --color-border: #C5E1A5;
+            /* Pastel Green */
+            --color-border-strong: #AED581;
+            --color-text-main: #5D4037;
+            /* Dark Brown */
+            --color-text-muted: #8D6E63;
+            /* Lighter Brown */
+            --color-primary: #78B159;
+            /* Leaf Green */
+            --color-hover: #DCEDC8;
+            /* Light Green Hover */
+            --color-active-bg: #C5E1A5;
+            --color-button-bg: #5ABCB9;
+            /* Teal */
+            --color-button-text: #FFFFFF;
+            --color-danger: #ff4d4f;
+            /* Strong Red */
+
+            --radius-sm: 12px;
+            --radius-md: 20px;
+            --radius-lg: 30px;
+
+            --space-xs: 6px;
+            --space-sm: 10px;
+            --space-md: 16px;
+            --space-lg: 24px;
+            --space-xl: 32px;
+
+            --font-main: 'M PLUS Rounded 1c', 'Inter', sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--font-main);
+            background-color: var(--color-bg);
+            color: var(--color-text-main);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Layout */
+        .app-container {
+            display: grid;
+            grid-template-columns: 260px 1fr;
+            /* 2 Columns */
+            height: 100vh;
+            background-color: var(--color-bg);
+        }
+
+        .column {
+            border-right: 1px solid var(--color-border);
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            overflow: hidden;
+            min-height: 0;
+            /* Fix for nested flex scrolling */
+        }
+
+        .column:last-child {
+            border-right: none;
+        }
+
+        .column-header {
+            padding: var(--space-md);
+            border-bottom: 2px dashed var(--color-border);
+            /* Dashed border */
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background-color: rgba(255, 255, 255, 0.5);
+            height: 60px;
+            flex-shrink: 0;
+        }
+
+        .column-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--color-text-main);
+        }
+
+        .column-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: var(--space-md);
+            min-height: 0;
+            /* Fix for nested flex scrolling */
+        }
+
+        /* Components */
+        /* Button Styles */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 8px 16px;
+            border-radius: 50px;
+            /* Pill shape */
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            /* Bouncy transition */
+            border: none;
+            font-family: var(--font-main);
+            box-shadow: 0 4px 0 rgba(0, 0, 0, 0.1);
+            /* 3D effect */
+            background-color: var(--color-primary);
+            color: #fff;
+            border: 2px solid #fff;
+        }
+
+        .btn:hover {
+            filter: brightness(1.1);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 0 rgba(0, 0, 0, 0.2);
+        }
+
+        .btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.1);
+        }
+
+        .btn-primary {
+            background-color: var(--color-primary);
+            color: #fff;
+            border: 2px solid #fff;
+            /* Sticker effect */
+            box-shadow: 0 4px 0 rgba(0, 0, 0, 0.2);
+            /* Stronger shadow */
+        }
+
+        .btn-primary:hover {
+            filter: brightness(1.1);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 0 rgba(0, 0, 0, 0.2);
+        }
+
+        .btn-outline {
+            background-color: #fff;
+            border: 2px solid var(--color-border);
+            color: var(--color-text-main);
+        }
+
+        .btn-outline:hover {
+            border-color: var(--color-primary);
+            color: var(--color-primary);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 0 rgba(0, 0, 0, 0.05);
+        }
+
+        .btn-danger {
+            background-color: var(--color-danger);
+            color: white;
+            border: 2px solid #fff;
+            box-shadow: 0 4px 0 rgba(0, 0, 0, 0.2);
+        }
+
+        .btn-danger:hover {
+            background-color: var(--color-danger);
+            color: #fff;
+            border-color: #fff;
+            filter: brightness(1.1);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 0 rgba(0, 0, 0, 0.2);
+        }
+
+        .btn-sm {
+            padding: 6px 12px;
+            font-size: 13px;
+        }
+
+        /* Tree View (Left) */
+        .tree-node {
+            margin-bottom: var(--space-xs);
+        }
+
+        .tree-content {
+            display: flex;
+            align-items: center;
+            padding: 8px 12px;
+            border-radius: 50px;
+            /* Rounded tree items */
+            cursor: pointer;
+            transition: all 0.2s ease;
+            user-select: none;
+            margin-right: 8px;
+        }
+
+        .tree-content:hover {
+            background-color: var(--color-hover);
+            transform: translateX(4px);
+            /* Slight movement */
+        }
+
+        .tree-content.active {
+            background-color: var(--color-active-bg);
+            color: var(--color-text-main);
+            font-weight: 700;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        .tree-arrow {
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 4px;
+            transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            color: var(--color-primary);
+            background-color: rgba(255, 255, 255, 0.5);
+            border-radius: 50%;
+        }
+
+        .tree-arrow.expanded {
+            transform: rotate(90deg);
+            background-color: var(--color-primary);
+            color: white;
+        }
+
+        .tree-label {
+            flex: 1;
+            font-size: 15px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .tree-children {
+            padding-left: 14px;
+            border-left: 2px dashed var(--color-border);
+            /* Dashed line */
+            margin-left: 12px;
+            margin-top: var(--space-xs);
+            overflow: hidden;
+            transition: max-height 0.3s ease, opacity 0.3s ease;
+        }
+
+        /* List View (Middle) */
+        .list-item {
+            background-color: var(--color-panel);
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius-md);
+            padding: var(--space-md);
+            margin-bottom: var(--space-sm);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .list-item:hover {
+            border-color: var(--color-primary);
+            background-color: var(--color-hover);
+        }
+
+        .list-item.active {
+            border-color: var(--color-primary);
+            background-color: var(--color-active-bg);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
+        }
+
+        .list-item-title {
+            font-size: 15px;
+            font-weight: 500;
+            margin-bottom: 4px;
+        }
+
+        .list-item-subtitle {
+            font-size: 12px;
+            color: var(--color-text-muted);
+        }
+
+        /* Editor (Right) */
+        .editor-panel {
+            background-color: transparent;
+            /* Remove nested panel bg */
+            padding: var(--space-lg);
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-group {
+            margin-bottom: var(--space-lg);
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: var(--space-sm);
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--color-text-main);
+        }
+
+        .form-input,
+        .form-textarea {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid var(--color-border);
+            border-radius: var(--radius-md);
+            background-color: #fff;
+            font-family: var(--font-main);
+            font-size: 15px;
+            color: var(--color-text-main);
+            transition: all 0.2s;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.03);
+        }
+
+        .form-input:focus,
+        .form-textarea:focus {
+            outline: none;
+            border-color: var(--color-primary);
+            box-shadow: 0 0 0 4px rgba(120, 177, 89, 0.2);
+        }
+
+        .form-textarea {
+            resize: none;
+            height: 300px;
+            line-height: 1.6;
+        }
+
+        .empty-state {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: var(--color-text-muted);
+            font-size: 16px;
+            font-weight: 700;
+            background-image: radial-gradient(var(--color-border) 1px, transparent 1px);
+            background-size: 20px 20px;
+            opacity: 0.5;
+        }
+
+        /* Header Actions */
+        .header-actions {
+            display: flex;
+            gap: var(--space-sm);
+        }
+
+        /* Utility */
+        .fade-enter-active,
+        .fade-leave-active {
+            transition: opacity 0.2s ease;
+        }
+
+        .fade-enter-from,
+        .fade-leave-to {
+            opacity: 0;
+        }
+
+        /* Workspace (Right Column) */
+        .workspace {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            background-color: var(--color-bg);
+            overflow: hidden;
+        }
+
+        .workspace-header {
+            padding: var(--space-lg) var(--space-xl);
+            background-color: #fff;
+            border-bottom: 1px solid var(--color-border);
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-sm);
+        }
+
+        .breadcrumbs {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            color: var(--color-text-muted);
+        }
+
+        .breadcrumb-item {
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+
+        .breadcrumb-item:hover {
+            color: var(--color-primary);
+            text-decoration: underline;
+        }
+
+        .breadcrumb-separator {
+            color: var(--color-border-strong);
+        }
+
+        .workspace-title-row {
+            display: flex;
+            align-items: center;
+            gap: var(--space-md);
+        }
+
+        .workspace-title-input {
+            font-size: 20px;
+            font-weight: 700;
+            border: none;
+            background: transparent;
+            color: var(--color-text-main);
+            padding: 4px 8px;
+            border-radius: var(--radius-sm);
+            flex: 1;
+        }
+
+        .workspace-title-input:focus {
+            background-color: #fff;
+            outline: 2px solid var(--color-primary);
+        }
+
+        .workspace-content {
+            flex: 1;
+            padding: var(--space-xl);
+            overflow-y: auto;
+        }
+
+        /* Card Grid */
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: var(--space-md);
+            padding: var(--space-xs);
+        }
+
+        .card {
+            background-color: #fff;
+            border-radius: var(--radius-md);
+            padding: var(--space-md);
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border: 2px solid var(--color-border);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            box-shadow: 0 4px 0 rgba(0, 0, 0, 0.05);
+        }
+
+        .card:hover {
+            transform: translateY(-4px);
+            border-color: var(--color-primary);
+            box-shadow: 0 8px 0 rgba(0, 0, 0, 0.05);
+        }
+
+        .card-title {
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            color: var(--color-text-main);
+        }
+
+        .card-meta {
+            margin-bottom: 4px;
+            font-size: 12px;
+            color: var(--color-text-muted);
+        }
+
+        .add-card {
+            border: 1px dashed var(--color-border-strong);
+            background-color: transparent;
+            align-items: center;
+            justify-content: center;
+            color: var(--color-text-muted);
+            min-height: 100px;
+        }
+
+        .add-card:hover {
+            border-color: var(--color-primary);
+            color: var(--color-primary);
+            background-color: var(--color-hover);
+        }
+
+        /* Field Editor */
+        /* Field Editor */
+        .field-editor {
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-md);
+        }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(93, 64, 55, 0.4);
+            /* Brownish overlay */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            backdrop-filter: blur(2px);
+        }
+
+        .modal-card {
+            background: #fff;
+            padding: 24px;
+            border-radius: 20px;
+            width: 400px;
+            max-width: 90%;
+            box-shadow: 0 10px 25px rgba(93, 64, 55, 0.2);
+            border: 4px solid #fff;
+            animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes popIn {
+            from {
+                opacity: 0;
+                transform: scale(0.8);
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        .card-preview {
+            font-size: 13px;
+            color: var(--color-text-muted);
+            margin-top: auto;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            line-clamp: 2;
+            -webkit-box-orient: vertical;
+            line-height: 1.4;
+            background-color: var(--color-bg);
+            padding: 8px;
+            border-radius: var(--radius-sm);
+        }
+
+        .modal-header {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: var(--space-md);
+            color: var(--color-text-main);
+            text-align: center;
+        }
+
+        .modal-body {
+            margin-bottom: var(--space-lg);
+            font-size: 15px;
+            color: var(--color-text-main);
+            text-align: center;
+            line-height: 1.5;
+        }
+
+        .modal-footer {
+            display: flex;
+            justify-content: center;
+            gap: var(--space-md);
+        }
+
+        .column-footer {
+            padding: var(--space-md);
+            border-top: 2px dashed var(--color-border);
+            background-color: rgba(255, 255, 255, 0.5);
+            flex-shrink: 0;
+        }
+
+        .column-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--color-text-main);
+            background-color: var(--color-primary);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            transform: rotate(-2deg);
+            /* Playful tilt */
+            display: inline-block;
+            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.1);
+        }
+
+        /* Refactored Utility Classes */
+        .btn-full-width {
+            width: 100%;
+            height: 40px;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-group-sm {
+            display: flex;
+            gap: 4px;
+        }
+
+        .empty-state-container {
+            text-align: center;
+            max-width: 480px;
+            line-height: 1.6;
+        }
+
+        .empty-state-title {
+            font-size: 24px;
+            margin-bottom: 16px;
+            color: var(--color-primary);
+        }
+
+        .empty-state-text {
+            font-weight: normal;
+            font-size: 15px;
+            color: var(--color-text-main);
+        }
+
+        .empty-state-hint {
+            margin-top: 24px;
+            padding: 16px;
+            background: rgba(255, 255, 255, 0.5);
+            border-radius: 12px;
+            border: 2px dashed var(--color-border);
+        }
+
+        .text-muted {
+            color: var(--color-text-muted);
+        }
+
+        .text-sm {
+            font-size: 14px;
+        }
+
+        .text-primary-bold {
+            color: var(--color-primary);
+            font-weight: bold;
+        }
+
+        .add-card-icon {
+            font-size: 24px;
+        }
+
+        .mb-md {
+            margin-bottom: 12px;
+        }
+
+        .field-editor-container {
+            margin-bottom: 32px;
+            height: auto;
+        }
+
+        .column-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: var(--space-md);
+            min-height: 0;
+            /* Fix for nested flex scrolling */
+        }
+
+        /* Drag and Drop */
+        .tree-content.dragging {
+            opacity: 0.5;
+            background-color: var(--color-hover);
+        }
+
+        .tree-content.drag-over {
+            border-bottom: 2px solid var(--color-primary);
+            padding-bottom: 6px;
+            /* Adjust for border to prevent jump */
+        }
+
+        /* Dropdown Menu */
+        .dropdown {
+            position: relative;
+            display: inline-block;
+        }
+
+        .dropdown-menu {
+            position: absolute;
+            top: 100%;
+            right: 0;
+            margin-top: 8px;
+            background-color: #fff;
+            border-radius: var(--radius-md);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            border: 2px solid var(--color-border);
+            min-width: 160px;
+            z-index: 100;
+            overflow: hidden;
+            display: none;
+            animation: popIn 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .dropdown-menu.show {
+            display: block;
+        }
+
+        .dropdown-item {
+            padding: 10px 16px;
+            font-size: 14px;
+            color: var(--color-text-main);
+            cursor: pointer;
+            transition: background-color 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .dropdown-item:hover {
+            background-color: var(--color-hover);
+        }
+
+        .dropdown-item.danger {
+            color: var(--color-danger);
+        }
+
+        .dropdown-item.danger:hover {
+            background-color: #FFF0F0;
+        }
+
+        /* Toast Notifications */
+        .toast-container {
+            position: fixed;
+            top: 24px;
+            right: 24px;
+            z-index: 2000;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            pointer-events: none;
+        }
+
+        .toast {
+            background-color: #FFF8E7;
+            /* Cream/Paper color */
+            color: #795548;
+            /* Brown text */
+            padding: 12px 20px;
+            border-radius: var(--radius-md);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            font-size: 15px;
+            font-weight: bold;
+            border: 3px solid #795548;
+            /* Brown border */
+            opacity: 0;
+            transform: translateY(-20px);
+            animation: toastIn 0.3s forwards;
+            pointer-events: auto;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 240px;
+        }
+
+        .toast.success {
+            border-color: #5ABCB9;
+            /* Teal border for success */
+            color: #00695C;
+        }
+
+        .toast.error {
+            border-color: #ff4d4f;
+            /* Red border for error */
+            color: #B71C1C;
+        }
+
+        @keyframes toastIn {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes toastOut {
+            to {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div id="app">
+        <!-- Toast Container -->
+        <div class="toast-container">
+            <div v-for="toast in toasts" :key="toast.id" class="toast" :class="toast.type">
+                <span>{{ toast.message }}</span>
+            </div>
+        </div>
+
+        <!-- App Container -->
+        <div class="app-container">
+            <!-- Left Column: Tree -->
+            <div class="column">
+                <div class="column-header">
+                    <span class="column-title">字典結構</span>
+                    <div class="header-actions">
+                        <div class="dropdown" ref="dropdownRef">
+                            <button class="btn btn-sm btn-outline" @click="toggleDropdown" title="設定">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="12" cy="12" r="3"></circle>
+                                    <path
+                                        d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z">
+                                    </path>
+                                </svg>
+                            </button>
+                            <div class="dropdown-menu" :class="{ show: dropdownOpen }">
+                                <div class="dropdown-item" @click="exportJSON">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                        <polyline points="7 10 12 15 17 10"></polyline>
+                                        <line x1="12" y1="15" x2="12" y2="3"></line>
+                                    </svg>
+                                    匯出 JSON
+                                </div>
+                                <div class="dropdown-item" @click="triggerImport">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                        <polyline points="17 8 12 3 7 8"></polyline>
+                                        <line x1="12" y1="3" x2="12" y2="15"></line>
+                                    </svg>
+                                    匯入 JSON
+                                </div>
+                                <div class="dropdown-item danger" @click="resetData">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M3 6h18"></path>
+                                        <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path>
+                                        <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path>
+                                    </svg>
+                                    重置資料
+                                </div>
+                            </div>
+                        </div>
+                        <input type="file" ref="fileInput" style="display: none" @change="importJSON" accept=".json">
+                    </div>
+                </div>
+                <div class="column-content">
+                    <div v-if="Object.keys(dictionaryData).length === 0" class="empty-state">
+                        請點擊下方按鈕新增大分類
+                    </div>
+                    <!-- Recursive Tree -->
+                    <tree-item v-for="(node, key) in dictionaryData" :key="key" :model="node" :node-key="key"
+                        :path="[key]" :level="0">
+                    </tree-item>
+                </div>
+                <div class="column-footer">
+                    <button class="btn btn-sm btn-outline btn-full-width" @click="addRootDomain">
+                        + 新增{{ TERMS.domain }}
+                    </button>
+                </div>
+            </div>
+
+            <!-- Right Column: Workspace -->
+            <div class="workspace">
+                <!-- Breadcrumbs & Header -->
+                <div class="workspace-header" v-if="selectionPath.length > 0">
+                    <div class="breadcrumbs">
+                        <template v-for="(key, index) in selectionPath" :key="index">
+                            <span class="breadcrumb-separator" v-if="index > 0">/</span>
+                            <span class="breadcrumb-item" @click="selectPath(selectionPath.slice(0, index + 1))">
+                                {{ key }}
+                            </span>
+                        </template>
+                    </div>
+
+                    <div class="workspace-title-row">
+                        <input type="text" class="workspace-title-input" v-model="editForm.key" @blur="saveNodeName"
+                            @keydown.enter="$event.target.blur()" placeholder="輸入名稱...">
+
+                        <div class="btn-group">
+                            <div class="btn-group-sm">
+                                <button class="btn btn-sm btn-outline" @click="moveNode(-1)" title="上移"
+                                    v-if="canMove(-1)">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <polyline points="18 15 12 9 6 15"></polyline>
+                                    </svg>
+                                </button>
+                                <button class="btn btn-sm btn-outline" @click="moveNode(1)" title="下移"
+                                    v-if="canMove(1)">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <polyline points="6 9 12 15 18 9"></polyline>
+                                    </svg>
+                                </button>
+                            </div>
+
+                            <button class="btn btn-sm btn-outline" @click="duplicateNode" title="複製此項目">
+                                複製
+                            </button>
+
+                            <button class="btn btn-sm btn-outline btn-danger" @click="deleteCurrentNode" title="刪除此項目">
+                                刪除
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="workspace-content">
+                    <div v-if="selectionPath.length === 0" class="empty-state">
+                        <div v-if="Object.keys(dictionaryData).length === 0" class="empty-state-container">
+                            <div class="empty-state-title">歡迎使用字典管理器</div>
+                            <p class="empty-state-text">
+                                這是一個簡單好用的字典管理工具。<br>
+                                您可以自由建立多層級的分類，並在每個節點編輯內容。
+                            </p>
+                            <p class="empty-state-text">
+                                所有資料都會自動儲存在您的瀏覽器中。
+                            </p>
+
+                            <div class="empty-state-hint">
+                                <span class="text-muted text-sm">開始第一步：</span><br>
+                                <span class="text-primary-bold">請點擊左下角的「+ 新增{{ TERMS.domain }}」按鈕</span>
+                            </div>
+                        </div>
+                        <div v-else>
+                            請從左側選擇一個項目開始編輯
+                        </div>
+                    </div>
+
+                    <div v-else>
+                        <!-- Content Editor (Textarea) - Available for Level > 0 (Not Root) -->
+                        <div v-if="selectionPath.length > 1" class="field-editor field-editor-container">
+                            <div class="form-group">
+                                <label class="form-label">{{ TERMS.content }} (每行一筆，自動去重)</label>
+                                <textarea class="form-textarea" v-model="editForm.itemsText" @blur="saveContent"
+                                    :placeholder="'輸入' + TERMS.content + '...'"></textarea>
+                            </div>
+                        </div>
+
+                        <!-- Children Cards -->
+                        <div>
+                            <div class="form-label" v-if="selectionPath.length > 0">子項目</div>
+                            <div class="card-grid">
+                                <!-- Add New Card -->
+                                <div class="card add-card" @click="addChild">
+                                    <span class="add-card-icon">+</span>
+                                    <span>新增子項目</span>
+                                </div>
+
+                                <!-- Children Cards -->
+                                <div v-for="(childNode, childKey) in currentNodeChildren" :key="childKey" class="card"
+                                    @click="navigateToChild(childKey)">
+                                    <div class="card-title">{{ childKey }}</div>
+                                    <div class="card-meta">
+                                        <span v-if="childNode.items && childNode.items.length > 0">{{
+                                            childNode.items.length }} 筆資料</span>
+                                        <span
+                                            v-if="childNode.items && childNode.items.length > 0 && Object.keys(childNode.children || {}).length > 0">,
+                                        </span>
+                                        <span v-if="Object.keys(childNode.children || {}).length > 0">{{
+                                            Object.keys(childNode.children).length }} 個子項</span>
+                                        <span
+                                            v-if="(!childNode.items || childNode.items.length === 0) && (!childNode.children || Object.keys(childNode.children).length === 0)">空</span>
+                                    </div>
+                                    <div class="card-preview" v-if="childNode.items && childNode.items.length > 0">
+                                        {{ childNode.items.join(', ') }}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modals (Keep existing) -->
+        <div class="modal-overlay" v-if="modalState.visible">
+            <div class="modal-card">
+                <div class="modal-header">{{ modalState.title }}</div>
+                <div class="modal-body">
+                    <div v-if="modalState.message" class="mb-md">{{ modalState.message }}</div>
+                    <input v-if="modalState.type === 'prompt'" type="text" class="form-input"
+                        v-model="modalState.inputValue" @keydown.enter="handleModalEnter" ref="modalInput">
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-outline" @click="closeModal"
+                        v-if="modalState.type === 'prompt' || modalState.type === 'confirm'">取消</button>
+                    <button class="btn" @click="confirmModal"
+                        :style="modalState.type === 'confirm' ? 'background-color: #ff4d4f;' : ''">
+                        {{ modalState.type === 'confirm' ? '刪除' : '確定' }}
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Template for Tree Item Component -->
+    <template id="tree-item-template">
+        <div class="tree-node">
+            <div class="tree-content" :class="{ active: isSelected, 'drag-over': isDragOver }" @click.stop="selectSelf"
+                draggable="true" @dragstart.stop="onDragStart" @dragend.stop="onDragEnd"
+                @dragover.prevent.stop="onDragOver" @dragleave.stop="onDragLeave" @drop.stop="onDrop">
+
+                <div class="tree-arrow" :class="{ expanded: isExpanded }" @click.stop="toggleExpand" v-if="hasChildren">
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="9 18 15 12 9 6"></polyline>
+                    </svg>
+                </div>
+                <!-- Spacer if no children, to align text -->
+                <div class="tree-arrow" style="opacity: 0; pointer-events: none;" v-else></div>
+
+                <span class="tree-label">{{ nodeKey }}</span>
+            </div>
+
+            <div class="tree-children" v-if="isExpanded" v-show="isExpanded">
+                <tree-item v-for="(childNode, childKey) in model.children" :key="childKey" :model="childNode"
+                    :node-key="childKey" :path="[...path, childKey]" :level="level + 1">
+                </tree-item>
+            </div>
+        </div>
+    </template>
+
+    <script>
+        const { createApp, ref, computed, reactive, nextTick, watch, inject, provide } = Vue;
+
+        const TreeItem = {
+            name: 'TreeItem',
+            template: '#tree-item-template',
+            props: {
+                model: Object,
+                nodeKey: String,
+                path: Array,
+                level: Number
+            },
+            setup(props) {
+                const expandedNodes = inject('expandedNodes');
+                const selectionPath = inject('selectionPath');
+                const selectPath = inject('selectPath');
+                const handleDragStart = inject('handleDragStart');
+                const handleDragOver = inject('handleDragOver');
+                const handleDrop = inject('handleDrop');
+
+                const pathString = computed(() => props.path.join('/'));
+
+                const isExpanded = computed(() => !!expandedNodes.value[pathString.value]);
+                const hasChildren = computed(() => props.model.children && Object.keys(props.model.children).length > 0);
+
+                const isSelected = computed(() => {
+                    if (selectionPath.value.length !== props.path.length) return false;
+                    return selectionPath.value.every((key, index) => key === props.path[index]);
+                });
+
+                const isDragOver = ref(false);
+
+                const toggleExpand = () => {
+                    expandedNodes.value[pathString.value] = !expandedNodes.value[pathString.value];
+                };
+
+                const selectSelf = () => {
+                    selectPath(props.path);
+                };
+
+                // Drag Events
+                const onDragStart = (e) => {
+                    handleDragStart(e, props.path);
+                };
+
+                const onDragOver = (e) => {
+                    // Only allow dropping if not dragging self or parent into child
+                    // Logic handled in parent, here just visual
+                    isDragOver.value = true;
+                    handleDragOver(e, props.path);
+                };
+
+                const onDragLeave = () => {
+                    isDragOver.value = false;
+                };
+
+                const onDragEnd = () => {
+                    isDragOver.value = false;
+                };
+
+                const onDrop = (e) => {
+                    isDragOver.value = false;
+                    handleDrop(e, props.path);
+                };
+
+                return {
+                    isExpanded,
+                    hasChildren,
+                    isSelected,
+                    isDragOver,
+                    toggleExpand,
+                    selectSelf,
+                    onDragStart,
+                    onDragOver,
+                    onDragLeave,
+                    onDragEnd,
+                    onDrop
+                };
+            }
+        };
+
+        createApp({
+            components: {
+                TreeItem
+            },
+            setup() {
+                const TERMS = {
+                    domain: '大分類',
+                    content: '內容',
+                };
+
+                // --- Data & Migration ---
+                // 預設不載入示例資料，空物件供使用者自行建立
+                const initialData = {};
+
+                const migrateData = (data) => {
+                    // 若資料為空，直接返回空物件避免產生預設節點
+                    if (!data || Object.keys(data).length === 0) return {};
+
+                    const normalizeNode = (node) => {
+                        // 容錯：非物件或陣列時回傳空節點
+                        if (!node || typeof node !== 'object' || Array.isArray(node)) {
+                            return { items: [], children: {} };
+                        }
+
+                        const items = Array.isArray(node.items) ? node.items : [];
+
+                        // 兼容舊格式（直接巢狀）與新格式（children 物件）
+                        const childSource = (node.children && typeof node.children === 'object')
+                            ? node.children
+                            : Object.fromEntries(Object.entries(node).filter(([key]) => key !== 'items'));
+
+                        const children = {};
+                        for (const key in childSource) {
+                            children[key] = normalizeNode(childSource[key]);
+                        }
+
+                        return { items, children };
+                    };
+
+                    const keys = Object.keys(data);
+                    const allValuesAreNodes = keys.length > 0 && keys.every((key) => {
+                        const value = data[key];
+                        return value && typeof value === 'object' && 'items' in value && 'children' in value;
+                    });
+                    if (allValuesAreNodes) return data;
+
+                    // 若整份資料被包在 { items, children }，將 children 攤平為根層
+                    if (keys.length === 2 && keys.includes('items') && keys.includes('children')) {
+                        const migratedRoot = {};
+                        const rootChildren = data.children || {};
+                        for (const key in rootChildren) {
+                            migratedRoot[key] = normalizeNode(rootChildren[key]);
+                        }
+                        return migratedRoot;
+                    }
+
+                    const migrated = {};
+                    for (const key in data) {
+                        migrated[key] = normalizeNode(data[key]);
+                    }
+                    return migrated;
+                };
+
+                const savedData = localStorage.getItem('dictionaryData');
+                const parsedData = savedData ? JSON.parse(savedData) : initialData;
+                const dictionaryData = ref(migrateData(parsedData));
+
+                watch(dictionaryData, (newVal) => {
+                    localStorage.setItem('dictionaryData', JSON.stringify(newVal));
+                }, { deep: true });
+
+                // --- State ---
+                const expandedNodes = ref({}); // Key: path string "a/b/c"
+                const selectionPath = ref([]); // Array of keys ['a', 'b']
+
+                const editForm = reactive({
+                    key: '',
+                    itemsText: '',
+                    draftVersion: 0 // 用來觸發 textarea 重繪，避免沿用舊節點內容
+                });
+
+                const modalState = reactive({
+                    visible: false,
+                    type: 'alert',
+                    title: '',
+                    message: '',
+                    inputValue: '',
+                    resolve: null
+                });
+                const modalInput = ref(null);
+
+                const toasts = ref([]);
+                let toastIdCounter = 0;
+                const dropdownOpen = ref(false);
+                const dropdownRef = ref(null);
+                const fileInput = ref(null);
+
+                // --- Helpers ---
+                const getNodeByPath = (path, root = dictionaryData.value) => {
+                    if (path.length === 0) return null;
+                    let current = root[path[0]];
+                    for (let i = 1; i < path.length; i++) {
+                        if (!current || !current.children) return null;
+                        current = current.children[path[i]];
+                    }
+                    return current;
+                };
+
+                const getParentNode = (path) => {
+                    if (path.length <= 1) return dictionaryData.value; // Root is parent of level 0
+                    const parentPath = path.slice(0, -1);
+                    const parent = getNodeByPath(parentPath);
+                    return parent ? parent.children : null;
+                };
+
+                const currentNode = computed(() => getNodeByPath(selectionPath.value));
+
+                const currentNodeChildren = computed(() => {
+                    const node = currentNode.value;
+                    return node ? (node.children || {}) : {};
+                });
+
+                // --- Selection Helper ---
+                const updateSelection = (path) => {
+                    selectionPath.value = [...path];
+
+                    if (path.length === 0) {
+                        editForm.key = '';
+                        editForm.itemsText = '';
+                        editForm.draftVersion = Date.now();
+                        return;
+                    }
+
+                    const node = getNodeByPath(path);
+                    if (node) {
+                        editForm.key = path[path.length - 1];
+                        editForm.itemsText = (node.items || []).join('\n');
+                        editForm.draftVersion = Date.now();
+
+                        const pathStr = path.join('/');
+                        expandedNodes.value[pathStr] = true;
+                    } else {
+                        editForm.key = '';
+                        editForm.itemsText = '';
+                        editForm.draftVersion = Date.now();
+                    }
+                };
+
+                // --- Provide ---
+                provide('expandedNodes', expandedNodes);
+                provide('selectionPath', selectionPath);
+                provide('selectPath', updateSelection);
+
+                // --- Actions ---
+                const showToast = (message, type = 'success') => {
+                    const id = toastIdCounter++;
+                    toasts.value.push({ id, message, type });
+                    setTimeout(() => {
+                        const index = toasts.value.findIndex(t => t.id === id);
+                        if (index !== -1) toasts.value.splice(index, 1);
+                    }, 3000);
+                };
+
+                const showAlert = (message, type = 'error') => {
+                    showToast(message, type);
+                    return Promise.resolve();
+                };
+
+                const showConfirm = (message) => {
+                    return new Promise((resolve) => {
+                        modalState.type = 'confirm';
+                        modalState.title = '確認';
+                        modalState.message = message;
+                        modalState.visible = true;
+                        modalState.resolve = resolve;
+                    });
+                };
+
+                const showPrompt = (title, defaultValue = '') => {
+                    return new Promise((resolve) => {
+                        modalState.type = 'prompt';
+                        modalState.title = title;
+                        modalState.message = '';
+                        modalState.inputValue = defaultValue;
+                        modalState.visible = true;
+                        modalState.resolve = resolve;
+                        nextTick(() => {
+                            if (modalInput.value) modalInput.value.focus();
+                        });
+                    });
+                };
+
+                const closeModal = () => {
+                    modalState.visible = false;
+                    if (modalState.resolve) modalState.resolve(null);
+                };
+
+                const confirmModal = () => {
+                    modalState.visible = false;
+                    if (modalState.resolve) {
+                        if (modalState.type === 'prompt') modalState.resolve(modalState.inputValue);
+                        else modalState.resolve(true);
+                    }
+                };
+
+                const handleModalEnter = (event) => {
+                    if (event.isComposing) return;
+                    confirmModal();
+                };
+
+                // --- Core Logic ---
+
+                const addRootDomain = async () => {
+                    const key = await showPrompt("請輸入新" + TERMS.domain + "名稱");
+                    if (!key) return;
+                    if (dictionaryData.value[key]) {
+                        await showAlert("名稱已存在");
+                        return;
+                    }
+                    dictionaryData.value[key] = { children: {}, items: [] };
+                };
+
+                const addChild = async () => {
+                    const key = await showPrompt("請輸入新項目名稱");
+                    if (!key) return;
+
+                    const node = currentNode.value;
+                    if (!node.children) node.children = {};
+
+                    if (node.children[key]) {
+                        await showAlert("名稱已存在");
+                        return;
+                    }
+
+                    node.children[key] = { children: {}, items: [] };
+
+                    // Expand current node to show new child
+                    const pathStr = selectionPath.value.join('/');
+                    expandedNodes.value[pathStr] = true;
+                };
+
+                const saveNodeName = async () => {
+                    const newKey = editForm.key.trim();
+                    if (!newKey) return showAlert("名稱不能為空");
+
+                    const path = selectionPath.value;
+                    const oldKey = path[path.length - 1];
+                    if (newKey === oldKey) return;
+
+                    // Get parent container
+                    let parentContainer;
+                    if (path.length === 1) {
+                        parentContainer = dictionaryData.value;
+                    } else {
+                        const parentNode = getNodeByPath(path.slice(0, -1));
+                        parentContainer = parentNode.children;
+                    }
+
+                    if (parentContainer[newKey]) {
+                        return showAlert("名稱已存在");
+                    }
+
+                    // Rename
+                    const data = parentContainer[oldKey];
+                    delete parentContainer[oldKey];
+                    parentContainer[newKey] = data;
+
+                    // Update selection path
+                    const newPath = [...path];
+                    newPath[newPath.length - 1] = newKey;
+                    updateSelection(newPath);
+                };
+
+                const saveContent = () => {
+                    const node = currentNode.value;
+                    if (!node) return;
+
+                    const text = editForm.itemsText;
+                    const rawItems = text.split(/[\n,]+/);
+                    const uniqueItems = new Set();
+                    rawItems.forEach(item => {
+                        const trimmed = item.trim();
+                        if (trimmed) uniqueItems.add(trimmed);
+                    });
+
+                    node.items = Array.from(uniqueItems);
+                    showToast("已保存內容", 'success');
+                };
+
+                const duplicateNode = async () => {
+                    const path = selectionPath.value;
+                    if (path.length === 0) return;
+
+                    const currentKey = path[path.length - 1];
+
+                    // Get parent container
+                    let parentContainer;
+                    if (path.length === 1) {
+                        parentContainer = dictionaryData.value;
+                    } else {
+                        const parentNode = getNodeByPath(path.slice(0, -1));
+                        parentContainer = parentNode.children;
+                    }
+
+                    // Deep clone the node
+                    const nodeToClone = parentContainer[currentKey];
+                    const clonedNode = JSON.parse(JSON.stringify(nodeToClone));
+
+                    // Find a unique name
+                    let newKey = `${currentKey}_copy`;
+                    let counter = 1;
+                    while (parentContainer[newKey]) {
+                        newKey = `${currentKey}_copy${counter}`;
+                        counter++;
+                    }
+
+                    // Insert
+                    parentContainer[newKey] = clonedNode;
+
+                    // Optional: Select the new node?
+                    // Let's just show a toast
+                    showToast(`已複製為 ${newKey}`, 'success');
+
+                    // If we want to appear right after the original, we need to reorder keys
+                    // But standard object insertion order puts it at the end.
+                    // Let's try to put it next to the original for better UX.
+                    const keys = Object.keys(parentContainer);
+                    const index = keys.indexOf(currentKey);
+                    const newKeys = [...keys];
+                    // Remove the last added key (which is at the end)
+                    newKeys.pop();
+                    // Insert at index + 1
+                    newKeys.splice(index + 1, 0, newKey);
+
+                    const newContainer = {};
+                    newKeys.forEach(k => {
+                        newContainer[k] = parentContainer[k];
+                    });
+
+                    // Assign back
+                    if (path.length === 1) {
+                        dictionaryData.value = newContainer;
+                    } else {
+                        const parentNode = getNodeByPath(path.slice(0, -1));
+                        parentNode.children = newContainer;
+                    }
+                };
+
+                const deleteCurrentNode = async () => {
+                    const path = selectionPath.value;
+                    const key = path[path.length - 1];
+                    const confirmed = await showConfirm(`確定要刪除「${key}」嗎？`);
+                    if (!confirmed) return;
+
+                    let parentContainer;
+                    if (path.length === 1) {
+                        parentContainer = dictionaryData.value;
+                    } else {
+                        const parentNode = getNodeByPath(path.slice(0, -1));
+                        parentContainer = parentNode.children;
+                    }
+
+                    delete parentContainer[key];
+
+                    // Select parent
+                    if (path.length > 1) {
+                        updateSelection(path.slice(0, -1));
+                    } else {
+                        updateSelection([]);
+                    }
+                };
+
+                const navigateToChild = (key) => {
+                    const newPath = [...selectionPath.value, key];
+                    updateSelection(newPath);
+                };
+
+                const selectPath = updateSelection;
+
+                const moveNode = (direction) => {
+                    const path = selectionPath.value;
+                    const currentKey = path[path.length - 1];
+
+                    let parentContainer;
+                    if (path.length === 1) {
+                        parentContainer = dictionaryData.value;
+                    } else {
+                        const parentNode = getNodeByPath(path.slice(0, -1));
+                        parentContainer = parentNode.children;
+                    }
+
+                    const keys = Object.keys(parentContainer);
+                    const index = keys.indexOf(currentKey);
+                    const newIndex = index + direction;
+
+                    if (newIndex < 0 || newIndex >= keys.length) return;
+
+                    // Reorder
+                    const newContainer = {};
+                    const movedKey = keys[index];
+                    keys.splice(index, 1);
+                    keys.splice(newIndex, 0, movedKey);
+
+                    keys.forEach(k => {
+                        newContainer[k] = parentContainer[k];
+                    });
+
+                    // Assign back
+                    if (path.length === 1) {
+                        dictionaryData.value = newContainer;
+                    } else {
+                        const parentNode = getNodeByPath(path.slice(0, -1));
+                        parentNode.children = newContainer;
+                    }
+                };
+
+                const canMove = (direction) => {
+                    const path = selectionPath.value;
+                    if (path.length === 0) return false;
+                    const currentKey = path[path.length - 1];
+
+                    let parentContainer;
+                    if (path.length === 1) {
+                        parentContainer = dictionaryData.value;
+                    } else {
+                        const parentNode = getNodeByPath(path.slice(0, -1));
+                        if (!parentNode) return false;
+                        parentContainer = parentNode.children;
+                    }
+
+                    const keys = Object.keys(parentContainer);
+                    const index = keys.indexOf(currentKey);
+                    const newIndex = index + direction;
+                    return newIndex >= 0 && newIndex < keys.length;
+                };
+
+                // --- Drag and Drop ---
+                const dragSrcPath = ref(null);
+
+                provide('handleDragStart', (event, path) => {
+                    dragSrcPath.value = path;
+                    event.dataTransfer.effectAllowed = 'move';
+                });
+
+                provide('handleDragOver', (event, targetPath) => {
+                    // Prevent dropping on self or children
+                    const src = dragSrcPath.value;
+                    if (!src) return;
+
+                    // Check if target is child of src
+                    const srcStr = src.join('/');
+                    const targetStr = targetPath.join('/');
+
+                    if (targetStr.startsWith(srcStr)) return;
+
+                    event.preventDefault(); // Allow drop
+                });
+
+                provide('handleDrop', (event, targetPath) => {
+                    const srcPath = dragSrcPath.value;
+                    if (!srcPath) return;
+
+                    // Check validity again
+                    const srcStr = srcPath.join('/');
+                    const targetStr = targetPath.join('/');
+                    if (targetStr.startsWith(srcStr)) return;
+
+                    // Get Source Node
+                    let srcParentContainer;
+                    const srcKey = srcPath[srcPath.length - 1];
+                    if (srcPath.length === 1) {
+                        srcParentContainer = dictionaryData.value;
+                    } else {
+                        const p = getNodeByPath(srcPath.slice(0, -1));
+                        srcParentContainer = p.children;
+                    }
+                    const srcNode = srcParentContainer[srcKey];
+
+                    // Get Target Node
+                    const targetNode = getNodeByPath(targetPath);
+
+                    // Check if key exists in target
+                    if (targetNode.children && targetNode.children[srcKey]) {
+                        showAlert("目標位置已存在同名項目");
+                        return;
+                    }
+
+                    // Move
+                    delete srcParentContainer[srcKey];
+                    if (!targetNode.children) targetNode.children = {};
+                    targetNode.children[srcKey] = srcNode;
+
+                    // Expand target
+                    expandedNodes.value[targetStr] = true;
+
+                    // Update selection if we moved the selected node
+                    if (selectionPath.value.join('/') === srcStr) {
+                        updateSelection([...targetPath, srcKey]);
+                    }
+                });
+
+                // --- Import/Export ---
+                const toggleDropdown = () => {
+                    dropdownOpen.value = !dropdownOpen.value;
+                };
+
+                const exportJSON = () => {
+                    // Helper to clean data for export (remove empty children)
+                    const cleanData = (data) => {
+                        const traverse = (node) => {
+                            const newNode = { ...node }; // Shallow copy
+
+                            // Process children
+                            if (newNode.children) {
+                                const newChildren = {};
+                                let hasChildren = false;
+                                for (const key in newNode.children) {
+                                    newChildren[key] = traverse(newNode.children[key]);
+                                    hasChildren = true;
+                                }
+
+                                if (hasChildren) {
+                                    newNode.children = newChildren;
+                                } else {
+                                    delete newNode.children;
+                                }
+                            }
+
+                            // Optional: Remove empty items if you want even cleaner JSON
+                            if (newNode.items && newNode.items.length === 0) {
+                                delete newNode.items;
+                            }
+
+                            return newNode;
+                        };
+
+                        const newRoot = {};
+                        for (const key in data) {
+                            newRoot[key] = traverse(data[key]);
+                        }
+                        return newRoot;
+                    };
+
+                    const cleanedData = cleanData(dictionaryData.value);
+                    const dataStr = JSON.stringify(cleanedData, null, 2);
+                    const blob = new Blob([dataStr], { type: "application/json" });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = "dictionary_data.json";
+                    a.click();
+                    URL.revokeObjectURL(url);
+                    dropdownOpen.value = false;
+                };
+
+                const triggerImport = () => {
+                    fileInput.value.click();
+                    dropdownOpen.value = false;
+                };
+
+                const importJSON = (event) => {
+                    const file = event.target.files[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        try {
+                            const json = JSON.parse(e.target.result);
+                            dictionaryData.value = migrateData(json);
+                            updateSelection([]);
+                            showAlert("匯入成功", 'success');
+                        } catch (err) {
+                            showAlert("JSON 格式錯誤");
+                        }
+                    };
+                    reader.readAsText(file);
+                };
+
+                const resetData = async () => {
+                    const confirmed = await showConfirm("確定要重置所有資料嗎？");
+                    if (!confirmed) return;
+                    dictionaryData.value = {};
+                    updateSelection([]);
+                    dropdownOpen.value = false;
+                };
+
+                return {
+                    dictionaryData,
+                    TERMS,
+                    selectionPath,
+                    currentNode,
+                    currentNodeChildren,
+                    editForm,
+                    modalState,
+                    toasts,
+                    dropdownOpen,
+                    dropdownRef,
+                    fileInput,
+                    addRootDomain,
+                    addChild,
+                    saveNodeName,
+                    saveContent,
+                    duplicateNode,
+                    deleteCurrentNode,
+                    navigateToChild,
+                    selectPath,
+                    moveNode,
+                    canMove,
+                    toggleDropdown,
+                    exportJSON,
+                    triggerImport,
+                    importJSON,
+                    resetData,
+                    closeModal,
+                    confirmModal,
+                    handleModalEnter
+                };
+            }
+        }).mount('#app');
+    </script>
+</body>
+
+</html>
